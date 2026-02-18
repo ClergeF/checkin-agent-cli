@@ -1,6 +1,6 @@
 {
   "name": "checkin-agent-cli",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "CiC Check-in Agent - posts to Coding in Color Slack",
   "main": "index.js",
   "bin": {
