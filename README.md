@@ -70,24 +70,56 @@ Runs continuously, checking every 60 seconds. Press Ctrl+C to stop.
 
 ## Commands
 
+### Setup
+
 | Command | Description |
 |---------|-------------|
-| `checkin_agent init` | Create config and state; verify env vars; optional `--github Handle` |
-| `checkin_agent set` | Update task, notes, model, scan, channel, github, or times (e.g. `--times "16:45,19:30,22:00"` or `--times default`) |
-| `checkin_agent reset` | Reset today's slots; use `--full` to clear repo scan memory |
+| `checkin_agent init` | Create config and state; verify env vars |
+| ↳ `--github <handle>` | Set GitHub handle during init |
+
+### Config
+
+| Command | Description |
+|---------|-------------|
+| `checkin_agent set` | Update config |
+| ↳ `--task <task>` | Set current task |
+| ↳ `--notes <notes>` | Set notes |
+| ↳ `--model <model>` | OpenRouter model |
+| ↳ `--scan <true/false>` | Enable/disable repo scan |
+| ↳ `--channel <channel>` | Slack channel ID |
+| ↳ `--github <handle>` | GitHub handle |
+| ↳ `--times <times>` | Check-in times (e.g. `"16:45,19:30,22:00"` or `default`) |
+| `checkin_agent reset` | Reset today's slots |
+| ↳ `--full` | Also clear repo scan memory |
+
+### Interaction / status
+
+| Command | Description |
+|---------|-------------|
 | `checkin_agent chat` | Interactive LLM chat (no Slack) |
-| `checkin_agent status` | Show state, next check-in, GitHub handle, repos |
+| `checkin_agent status` | Show state, next check-in, repos |
 | `checkin_agent history` | Show recent posted check-ins |
+| ↳ `-n <limit>` | Number of entries (default 20) |
+
+### Repos
+
+| Command | Description |
+|---------|-------------|
 | `checkin_agent select-repos` | Interactive: fetch GitHub repos and pick which to add |
-| `checkin_agent add-repo <owner/repo>` | Add a GitHub repo (e.g. `ClergeF/my-project`) |
-| `checkin_agent remove-repo <name>` | Remove a repo by full_name or short name |
-| `checkin_agent list-repos` | List approved GitHub repos |
-| `checkin_agent scan-work` | Fetch recent commits from GitHub and print summary |
-| `checkin_agent test` | Dry-run: generate message without posting (no Slack, no schedule wait) |
-| `checkin_agent test-loop` | Test the loop: cycles through all 3 slots (16:45, 19:30, 22:00) every 15s; no Slack post |
-| `checkin_agent checkin` | Force a check-in now |
+| `checkin_agent add-repo <owner/repo>` | Add a repo (e.g. `ClergeF/my-project`) |
+| `checkin_agent remove-repo <name>` | Remove a repo |
+| `checkin_agent list-repos` | List approved repos |
+| `checkin_agent scan-work` | Fetch recent commits from GitHub; print summary |
+
+### Check-in actions
+
+| Command | Description |
+|---------|-------------|
+| `checkin_agent test` | Dry-run: generate message without posting (no Slack) |
+| `checkin_agent test-loop` | Test loop: cycle through all 3 slots every 15s (no Slack) |
+| `checkin_agent checkin` | Force check-in now |
 | `checkin_agent auto` | One-shot: post if eligible |
-| `checkin_agent auto --loop` | Run forever, check every 60s |
+| `checkin_agent auto --loop` | Run continuously; check every 60s |
 
 ## Running as `checkin_agent` globally
 
