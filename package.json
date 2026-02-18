@@ -1,0 +1,44 @@
+{
+  "name": "checkin-agent-cli",
+  "version": "1.0.2",
+  "description": "CiC Check-in Agent - posts to Coding in Color Slack",
+  "main": "index.js",
+  "bin": {
+    "checkin_agent": "index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node index.js status"
+  },
+  "keywords": [
+    "slack",
+    "checkin",
+    "cic",
+    "cli",
+    "openrouter",
+    "coding-in-color"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ClergeF/cic_checkin_agent.git"
+  },
+  "files": [
+    "index.js",
+    "configState.js",
+    "scheduler.js",
+    "openrouterClient.js",
+    "slackClient.js",
+    "githubClient.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "chalk": "^4.1.2",
+    "commander": "^11.0.0"
+  }
+}
