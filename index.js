@@ -3,7 +3,12 @@
  * CiC Check-in Agent - posts to Coding in Color Slack channel
  */
 
+// Load .env before any code reads process.env
 const path = require('path');
+require('dotenv').config();
+const dataDirEnv = path.join(process.env.USERPROFILE || process.env.HOME || process.cwd(), '.cic_checkin_agent', '.env');
+require('dotenv').config({ path: dataDirEnv, override: true });
+
 const fs = require('fs');
 const readline = require('readline');
 const { Command } = require('commander');
@@ -17,6 +22,128 @@ const githubClient = require('./githubClient');
 const program = new Command();
 
 program.name('checkin_agent').description('CiC Check-in Agent - posts to Coding in Color Slack');
+
+/**
+ * Print help: all commands with short explanations
+ */
+function printHelp() {
+  console.log(chalk.bold.cyan('\nCiC Check-in Agent — Commands\n'));
+  console.log(chalk.gray('  Run: checkin_agent <command> [options]\n'));
+
+  const groups = [
+    {
+      title: 'Setup',
+      commands: [
+        ['init', 'Create config and state; verify env vars', '--github <handle>'],
+      ],
+    },
+    {
+      title: 'Config',
+      commands: [
+        ['set', 'Update task, notes, model, scan, channel, github, or times', '--task, --notes, --model, --scan, --channel, --github, --times'],
+        ['reset', "Reset today's check-in slots", '--full (also clear repo scan memory)'],
+      ],
+    },
+    {
+      title: 'Interaction',
+      commands: [
+        ['chat', 'Interactive LLM chat for testing (no Slack)'],
+        ['status', 'Show state, next check-in, repos'],
+        ['history', 'Show recent posted check-ins', '-n <limit>'],
+      ],
+    },
+    {
+      title: 'Repos',
+      commands: [
+        ['select-repos', 'Interactive: fetch GitHub repos and pick which to add'],
+        ['add-repo <owner/repo>', 'Add a repo (e.g. ClergeF/my-project)'],
+        ['remove-repo <name>', 'Remove a repo'],
+        ['list-repos', 'List approved repos'],
+        ['scan-work', 'Fetch recent commits from GitHub'],
+      ],
+    },
+    {
+      title: 'Check-in',
+      commands: [
+        ['test', 'Dry-run: generate message without posting'],
+        ['test-loop', 'Test loop: cycle through all slots every 15s (no Slack)'],
+        ['checkin', 'Force a check-in now'],
+        ['auto', 'One-shot: post if eligible'],
+        ['auto --loop', 'Run continuously; check every 60s'],
+      ],
+    },
+  ];
+
+  groups.forEach((g) => {
+    console.log(chalk.bold(g.title));
+    g.commands.forEach(([cmd, desc, opts]) => {
+      console.log(chalk.cyan('  ' + cmd.padEnd(22)), chalk.gray(desc));
+      if (opts) console.log(chalk.gray('      ' + opts));
+    });
+    console.log();
+  });
+
+  console.log(chalk.gray('  Examples:'));
+  console.log(chalk.gray('    checkin_agent init'));
+  console.log(chalk.gray('    checkin_agent set --task "Building API"'));
+  console.log(chalk.gray('    checkin_agent auto --loop\n'));
+}
+
+/**
+ * Welcome and guide: runs when no command is provided
+ */
+function showWelcomeAndGuide() {
+  console.log(chalk.bold.cyan('\n  CiC Check-in Agent\n'));
+  console.log(chalk.gray('  Posts AI-generated work check-ins to your Coding in Color Slack channel.\n'));
+
+  const config = configState.loadConfig();
+  const state = configState.loadState();
+
+  if (!config || !state) {
+    console.log(chalk.yellow('  You haven\'t set up the agent yet. Start with:\n'));
+    console.log(chalk.cyan('    1. checkin_agent init'));
+    console.log(chalk.gray('       Creates config and state; verifies env vars (OPENROUTER_API_KEY, SLACK_USER_TOKEN, GITHUB_TOKEN)\n'));
+    console.log(chalk.cyan('    2. checkin_agent set --github YourHandle'));
+    console.log(chalk.gray('       Set your GitHub username\n'));
+    console.log(chalk.cyan('    3. checkin_agent select-repos'));
+    console.log(chalk.gray('       Pick which repos to include in check-ins\n'));
+    console.log(chalk.cyan('    4. checkin_agent auto --loop'));
+    console.log(chalk.gray('       Start the live agent (posts at 4:45 PM, 7:30 PM, 10:00 PM)\n'));
+  } else {
+    const next = scheduler.getNextCheckInTime(config, state);
+    const hasRepos = (config.repos || []).length > 0;
+    const hasGithub = !!config.github_handle;
+
+    console.log(chalk.green('  Agent is configured.\n'));
+
+    if (!hasGithub) {
+      console.log(chalk.yellow('  → Set GitHub handle: checkin_agent set --github YourHandle\n'));
+    }
+    if (!hasRepos && config.scan_work_enabled) {
+      console.log(chalk.yellow('  → Add repos: checkin_agent select-repos\n'));
+    }
+
+    console.log(chalk.gray('  Next check-in:'), next ? chalk.cyan(next) : chalk.gray('All done for today'));
+    console.log(chalk.gray('  Repos tracked:'), (config.repos || []).length);
+    console.log();
+
+    console.log(chalk.gray('  Quick actions:'));
+    console.log(chalk.cyan('    checkin_agent status'), chalk.gray('— see full state'));
+    console.log(chalk.cyan('    checkin_agent checkin'), chalk.gray('— force a post now'));
+    console.log(chalk.cyan('    checkin_agent auto --loop'), chalk.gray('— run the live agent'));
+    console.log();
+  }
+
+  console.log(chalk.gray('  Run checkin_agent help to see all commands.\n'));
+}
+
+// --- help ---
+program
+  .command('help')
+  .description('Show all commands and options')
+  .action(() => {
+    printHelp();
+  });
 
 // --- init ---
 program
@@ -613,7 +740,7 @@ program
       }
 
       if (opts.loop) {
-        setTimeout(tick, 60 * 1000); // 5 minutes
+        setTimeout(tick, 60 * 1000); // 1 minute
       }
     }
 
@@ -622,5 +749,16 @@ program
     }
     await tick();
   });
+
+// When no command provided: show welcome. When --help/-h: show full command list
+const args = process.argv.slice(2);
+if (args.length === 0) {
+  showWelcomeAndGuide();
+  process.exit(0);
+}
+if (args.length === 1 && (args[0] === '-h' || args[0] === '--help')) {
+  printHelp();
+  process.exit(0);
+}
 
 program.parse();
