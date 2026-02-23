@@ -57,7 +57,7 @@ async function listReposUserCanEdit(githubHandle) {
 /**
  * Get recent commits for a repo
  */
-async function getRecentCommits(owner, repo, limit = 5) {
+async function getRecentCommits(owner, repo, limit = 10) {
   const response = await axios.get(`${GITHUB_API}/repos/${owner}/${repo}/commits`, {
     headers: getHeaders(),
     params: { per_page: limit },
@@ -67,17 +67,17 @@ async function getRecentCommits(owner, repo, limit = 5) {
 }
 
 /**
- * Format commits for LLM context
+ * Format commits for LLM context (full first line of commit message for detail)
  */
 function formatCommitsForContext(commits) {
   if (!commits || commits.length === 0) return '';
   return commits
     .map((c) => {
-      const msg = (c.commit?.message || '').split('\n')[0].slice(0, 80);
+      const msg = (c.commit?.message || '').split('\n')[0].trim().slice(0, 150);
       const sha = (c.sha || '').slice(0, 7);
       return `${sha} ${msg}`;
     })
-    .join(', ');
+    .join(' | ');
 }
 
 /**

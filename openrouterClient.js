@@ -6,14 +6,18 @@ const axios = require('axios');
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
-const SYSTEM_PROMPT = `You generate short, professional Slack check-in messages for a developer.
-Output ONE short paragraph only.
+const SYSTEM_PROMPT = `You generate professional Slack check-in messages for a developer.
+Output ONE paragraph (4-6 sentences).
+
+RULES:
 - Must start with "Today I "
+- Base your message ONLY on the context provided (task, notes, Git work/commits)
+- DO NOT invent, assume, or add information not in the context (e.g. do not mention errors, bugs, or issues unless explicitly stated in the context)
+- Use the actual commit messages and repo names from the Git work section to describe what was done
+- Be specific: name repos, summarize what the commits describe (features, fixes, docs changes)
+- If "Previous check-ins today" is provided, build on it; do not repeat what was already said
 - No markdown, no bullet lists, no code blocks
-- No extra commentary like "Here's your check-in:" or "Sure, here it is:"
-- Keep it concise and professional (2-4 sentences)
-- Base it on the context provided (task, notes, git work summary)
-- If "Previous check-ins today" is provided, do not repeat what was already said; build on it or add new progress`;
+- No extra commentary like "Here's your check-in:"`;
 
 /**
  * Generate a check-in message from context
@@ -28,7 +32,7 @@ async function generateCheckIn(context, model) {
   }
 
   const userContent = context.trim()
-    ? `Context for my check-in:\n${context}\n\nGenerate my Slack check-in message.`
+    ? `Context for my check-in:\n${context}\n\nGenerate my Slack check-in message based ONLY on the context above. Use the commit descriptions and repo names to describe what I did. Do not invent or assume anything not in the context.`
     : 'I have no specific context. Generate a brief generic check-in starting with "Today I ".';
 
   const response = await axios.post(
