@@ -5,7 +5,7 @@ A Node.js CLI agent that posts AI-generated work check-ins to the Coding in Colo
 ## Prerequisites
 
 - Node.js 18+
-- Environment variables: `OPENROUTER_API_KEY`, `SLACK_USER_TOKEN`, `GITHUB_TOKEN`
+- Credentials in `.env` file: `OPENROUTER_API_KEY`, `SLACK_USER_TOKEN`, `GITHUB_TOKEN`
 
 ## Setup (Windows PowerShell)
 
@@ -16,28 +16,28 @@ cd cic_checkin_agent
 npm install
 ```
 
-### 2. Set environment variables
-
-```powershell
-$env:OPENROUTER_API_KEY = "your-openrouter-key"
-$env:SLACK_USER_TOKEN = "your-slack-user-oauth-token"
-$env:GITHUB_TOKEN = "your-github-personal-access-token"
-```
-
-`SLACK_USER_TOKEN` posts as you; if it's channel-scoped, no channel ID is needed. Otherwise, set the channel via `checkin_agent set --channel C01234567` after init.
-
-To make env vars persistent (current user), add to your PowerShell profile or use System Environment Variables.
-
-### 3. Initialize the agent
+### 2. Initialize the agent
 
 ```powershell
 node index.js init
 node index.js init --github ClergeF
 ```
 
-Optionally set your GitHub handle during init. This creates `%USERPROFILE%\.cic_checkin_agent\` with:
-- `config.json` (schedule, model, github_handle, repos, scan settings)
-- `state.json` (daily check-in slot state)
+This creates `%USERPROFILE%\.cic_checkin_agent\` with config and state.
+
+### 3. Set up credentials (via .env file)
+
+Create a `.env` file in `%USERPROFILE%\.cic_checkin_agent\`:
+
+```
+OPENROUTER_API_KEY=your-openrouter-key
+SLACK_USER_TOKEN=your-slack-user-oauth-token
+GITHUB_TOKEN=your-github-personal-access-token
+```
+
+You can also put `.env` in the project directory; the agent loads from both. Data-directory `.env` takes precedence.
+
+`SLACK_USER_TOKEN` posts as you; if it's channel-scoped, no channel ID is needed. Otherwise, set the channel via `checkin_agent set --channel C01234567` after init.
 
 ### 4. Set GitHub handle and add repos
 
@@ -70,10 +70,13 @@ Runs continuously, checking every 60 seconds. Press Ctrl+C to stop.
 
 ## Commands
 
+Run `checkin_agent` with no command to see a welcome and setup guide. Run `checkin_agent help` or `checkin_agent --help` to list all commands.
+
 ### Setup
 
 | Command | Description |
 |---------|-------------|
+| `checkin_agent help` | Show all commands with short explanations |
 | `checkin_agent init` | Create config and state; verify env vars |
 | ↳ `--github <handle>` | Set GitHub handle during init |
 
@@ -149,6 +152,7 @@ Create a Personal Access Token at GitHub Settings > Developer settings > Persona
 ## Data directory
 
 All files live in `%USERPROFILE%\.cic_checkin_agent\`:
+- `.env` - Your credentials (OPENROUTER_API_KEY, SLACK_USER_TOKEN, GITHUB_TOKEN)
 - `config.json` - Settings, schedule, repos
 - `state.json` - Today's slots, last post time
 - `history.jsonl` - Debug log of posted messages
